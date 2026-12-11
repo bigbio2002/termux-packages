@@ -4,7 +4,7 @@ TERMUX_PKG_LICENSE="GPL-3.0"
 TERMUX_PKG_MAINTAINER="@termux"
 # Please align version with `ffplay` package.
 TERMUX_PKG_VERSION="9.1"
-TERMUX_PKG_REVISION=1
+TERMUX_PKG_REVISION=3
 TERMUX_PKG_SRCURL="https://www.ffmpeg.org/releases/ffmpeg-${TERMUX_PKG_VERSION}.tar.xz"
 TERMUX_PKG_SHA256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
 TERMUX_PKG_DEPENDS="fontconfig, freetype, fribidi, game-music-emu, harfbuzz, libaom, libandroid-glob, libandroid-shmem, libandroid-stub, libass, libbluray, libbs2b, libbz2, libdav1d, libdvdnav, libdvdread, libfdk-aac, libiconv, libjxl, liblzma, libmysofa, libmp3lame, libopencore-amr, libopenmpt, libopus, libplacebo, librav1e, libsoxr, libsrt, libssh, libtheora, libv4l, libvidstab, libvmaf, libvo-amrwbenc, libvorbis, libvpx, libwebp, libx264, libx265, libxcb, libxml2, libzimg, libzmq, littlecms, ocl-icd, openssl, rubberband, svt-av1, vulkan-icd, xvidcore, zlib"
@@ -69,21 +69,24 @@ termux_step_configure() {
 		*) termux_error_exit "Unsupported arch: $TERMUX_ARCH";;
 	esac
 
-	$TERMUX_PKG_SRCDIR/configure \
+	"$TERMUX_PKG_SRCDIR/configure" \
 		--arch="${_ARCH}" \
-		--as="$AS" \
-		--cc="$CC" \
-		--cxx="$CXX" \
-		--nm="$NM" \
-		--ar="$AR" \
-		--ranlib="llvm-ranlib" \
-		--pkg-config="$PKG_CONFIG" \
-		--strip="$STRIP" \
+		--as="${AS}" \
+		--cc="${CC}" \
+		--cxx="${CXX}" \
+		--nm="${NM}" \
+		--ar="${AR}" \
+		--ranlib="${RANLIB}" \
+		--pkg-config="${PKG_CONFIG}" \
+		--strip="${STRIP}" \
+		--prefix="${TERMUX_PREFIX}" \
 		--cross-prefix="${TERMUX_HOST_PLATFORM}-" \
+		--extra-libs="-landroid-glob -landroid-shmem" \
 		--disable-indevs \
-		--disable-outdevs \
+		--enable-indev=android_camera \
 		--enable-indev=lavfi \
 		--enable-indev=xcbgrab \
+		--disable-outdevs \
 		--disable-static \
 		--disable-symver \
 		--enable-cross-compile \
@@ -97,17 +100,17 @@ termux_step_configure() {
 		--enable-libbluray \
 		--enable-libbs2b \
 		--enable-libdav1d \
-		--enable-libfdk-aac \
 		--enable-libdvdnav \
 		--enable-libdvdread \
+		--enable-libfdk-aac \
 		--enable-libfontconfig \
 		--enable-libfreetype \
 		--enable-libfribidi \
 		--enable-libgme \
 		--enable-libharfbuzz \
 		--enable-libjxl \
-		--enable-libmysofa \
 		--enable-libmp3lame \
+		--enable-libmysofa \
 		--enable-libopencore-amrnb \
 		--enable-libopencore-amrwb \
 		--enable-libopenmpt \
@@ -130,9 +133,9 @@ termux_step_configure() {
 		--enable-libx264 \
 		--enable-libx265 \
 		--enable-libxcb \
+		--enable-libxcb-shape \
 		--enable-libxcb-shm \
 		--enable-libxcb-xfixes \
-		--enable-libxcb-shape \
 		--enable-libxml2 \
 		--enable-libxvid \
 		--enable-libzimg \
@@ -141,10 +144,9 @@ termux_step_configure() {
 		--enable-opencl \
 		--enable-openssl \
 		--enable-shared \
-		--prefix="$TERMUX_PREFIX" \
-		--target-os=android \
-		--extra-libs="-landroid-glob -landroid-shmem" \
+		--enable-version3 \
 		--enable-vulkan \
+		--target-os=android \
 		$_EXTRA_CONFIGURE_FLAGS
 	# GPLed FFmpeg binaries linked against fdk-aac are not redistributable.
 }
@@ -154,7 +156,7 @@ termux_step_post_massage() {
 	local lib so_version
 	for lib in util codec format; do
 		so_version="${_FFMPEG_SOVER[av${lib}]}"
-		if [[ ! "${so_version}" ]]; then
+		if [[ -z "${so_version:-}" ]]; then
 			termux_error_exit "Empty SOVERSION for libav${lib}."
 		fi
 		# SOVERSION suffix is expected by some programs, e.g. Firefox.
